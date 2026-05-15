@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Barbearia das Caveiras - Sistema Profissional</title>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Audio.js para sons -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/howler/2.2.4/howler.min.js"></script>
+    <!-- QR Code Generator -->
+    <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="24" height="27" viewBox="0 0 24 27"><polygon points="2,2 22,13 12,13 12,25 2,13" fill="%23ff6b35" stroke="%23333" stroke-width="1.5"/><line x1="12" y1="13" x2="22" y2="2" stroke="%23333" stroke-width="1.5"/><circle cx="8" cy="9" r="1.5" fill="white"/></svg>') 12 5, auto !important;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Poppins', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a0a;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* Fundo temático com caveiras */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                repeating-linear-gradient(45deg, rgba(255,107,53,0.05) 0px, rgba(255,107,53,0.05) 2px, transparent 2px, transparent 8px),
+                url('https://images.unsplash.com/photo-1585747860715-2ba37e788b70?w=1600');
+            background-size: auto, cover;
+            background-position: center;
+            background-attachment: fixed;
+            z-index: -2;
+        }
+
+        body::after {
+            content: "💀✂️";
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            font-size: 60px;
+            opacity: 0.15;
+            z-index: -1;
+            pointer-events: none;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+
+        /* Elementos decorativos flutuantes */
+        .decorative-skull {
+            position: fixed;
+            font-size: 40px;
+            opacity: 0.1;
+            pointer-events: none;
+            z-index: -1;
+            animation: floatSkull 8s ease-in-out infinite;
+        }
+
+        @keyframes floatSkull {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            25% { transform: translate(50px, -30px) rotate(10deg); }
+            75% { transform: translate(-30px, 40px) rotate(-10deg); }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, rgba(0,0,0,0.9), rgba(30,30,30,0.95));
+            backdrop-filter: blur(10px);
+            color: white;
+            padding: 25px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 1px solid rgba(255,107,53,0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: "✂️💀✂️";
+            position: absolute;
+            left: -30px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 80px;
+            opacity: 0.1;
+            white-space: nowrap;
+        }
+
+        .header::after {
+            content: "✂️💀✂️";
+            position: absolute;
+            right: -30px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 80px;
+            opacity: 0.1;
+            white-space: nowrap;
+        }
+
+        .header h1 {
+            font-size: 2.8em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+
+        .header h1 i {
+            color: #ff6b35;
+            margin: 0 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        /* Grid Principal */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        @media (max-width: 968px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Cards */
+        .card {
+            background: rgba(20,20,20,0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            transition: transform 0.3s, box-shadow 0.3s;
+            border: 1px solid rgba(255,107,53,0.2);
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(255,107,53,0.2);
+            border-color: rgba(255,107,53,0.5);
+        }
+
+        .card h2 {
+            color: #ff6b35;
+            border-bottom: 2px solid #ff6b35;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        /* Formulário */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #ff6b35;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #333;
+            border-radius: 10px;
+            font-size: 16px;
+            background: #2a2a2a;
+            color: white;
+            transition: all 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #ff6b35;
+            box-shadow: 0 0 10px rgba(255,107,53,0.3);
+        }
+
+        input::placeholder {
+            color: #666;
+        }
+
+        button {
+            background: linear-gradient(135deg, #ff6b35, #ff4500);
+            color: white;
+            padding: 14px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(255,107,53,0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        /* Horários Disponíveis */
+        .horarios-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 10px;
+            margin-top: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .horario-btn {
+            background: #2a2a2a;
+            color: #ff6b35;
+            padding: 12px;
+            text-align: center;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 500;
+            border: 1px solid #444;
+        }
+
+        .horario-btn:hover {
+            background: #ff6b35;
+            color: white;
+            transform: scale(1.05);
+            border-color: #ff6b35;
+        }
+
+        .horario-btn.ocupado {
+            background: #1a1a1a;
+            color: #555;
+            cursor: not-allowed;
+            text-decoration: line-through;
+            border-color: #333;
+        }
+
+        .horario-btn.selecionado {
+            background: #ff6b35;
+            color: white;
+            box-shadow: 0 0 0 3px rgba(255,107,53,0.5);
+            border-color: #ff6b35;
+        }
+
+        /* Lista de Agendamentos */
+        .agendamentos-list {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .agendamento-item {
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            transition: all 0.3s;
+            animation: slideInLeft 0.3s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        @keyframes slideInLeft {
+            from {
+                transform: translateX(-50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .agendamento-item.status-confirmado {
+            background: linear-gradient(135deg, #1a3a1a, #0d2a0d);
+            border-left: 5px solid #00ff88;
+            color: #00ff88;
+        }
+
+        .agendamento-item.status-alerta {
+            background: linear-gradient(135deg, #3a3a1a, #2a2a0d);
+            border-left: 5px solid #ffaa00;
+            color: #ffaa00;
+            animation: pulse 1s infinite;
+        }
+
+        .agendamento-item.status-atrasado {
+            background: linear-gradient(135deg, #3a1a1a, #2a0d0d);
+            border-left: 5px solid #ff3333;
+            color: #ff6666;
+            animation: shake 0.5s;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); background: linear-gradient(135deg, #4a4a1a, #3a3a0d); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        /* QR Code */
+        .pix-area {
+            text-align: center;
+            margin-top: 20px;
+            padding: 20px;
+            background: linear-gradient(135deg, #1a1a1a, #0a0a0a);
+            border-radius: 15px;
+            border: 1px solid #ff6b35;
+        }
+
+        .qr-code {
+            margin: 20px auto;
+            padding: 15px;
+            background: white;
+            display: inline-block;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        #qrcode canvas, #qrcode img {
+            width: 200px;
+            height: 200px;
+        }
+
+        .timer-pix {
+            font-size: 24px;
+            font-weight: bold;
+            color: #ff6b35;
+            margin: 15px 0;
+            font-family: monospace;
+        }
+
+        /* Alertas */
+        .alert-banner {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            left: 20px;
+            max-width: 400px;
+            margin-left: auto;
+            z-index: 1000;
+        }
+
+        .alert {
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+            animation: slideInRight 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .alert-success {
+            border-left: 4px solid #00ff88;
+            background: linear-gradient(135deg, #1a3a1a, #0d2a0d);
+            color: #00ff88;
+        }
+
+        .alert-warning {
+            border-left: 4px solid #ffaa00;
+            background: linear-gradient(135deg, #3a3a1a, #2a2a0d);
+            color: #ffaa00;
+            animation: pulse 1s infinite;
+        }
+
+        .alert-danger {
+            border-left: 4px solid #ff3333;
+            background: linear-gradient(135deg, #3a1a1a, #2a0d0d);
+            color: #ff6666;
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        /* Área Admin */
+        .admin-area {
+            margin-top: 30px;
+            padding: 20px;
+            background: rgba(0,0,0,0.8);
+            border-radius: 15px;
+            text-align: center;
+        }
+
+        .admin-btn {
+            background: #333;
+            width: auto;
+            padding: 10px 20px;
+            display: inline-block;
+            width: auto;
+        }
+
+        .admin-panel {
+            margin-top: 15px;
+            padding: 15px;
+            background: #1a1a1a;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .admin-panel.show {
+            display: block;
+        }
+
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 3px solid #333;
+            border-top: 3px solid #ff6b35;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Elementos decorativos -->
+    <div class="decorative-skull" style="top: 10%; left: 5%;">💀✂️</div>
+    <div class="decorative-skull" style="bottom: 20%; right: 3%; animation-delay: 2s;">✂️💀</div>
+    <div class="decorative-skull" style="top: 50%; left: 2%; animation-delay: 4s;">💀⚔️</div>
+    <div class="decorative-skull" style="bottom: 10%; right: 8%; animation-delay: 1s;">✂️💀✂️</div>
+
+    <div class="alert-banner" id="alertBanner"></div>
+    
+    <div class="container">
+        <div class="header">
+            <h1><i class="fas fa-skull"></i> BARBEARIA DAS CAVEIRAS <i class="fas fa-cut"></i></h1>
+            <p>Estilo, Atitude e Precisão - Agende seu Corte com Segurança</p>
+        </div>
+
+        <div class="main-grid">
+            <!-- Área de Agendamento -->
+            <div class="card">
+                <h2><i class="fas fa-calendar-plus"></i> Novo Agendamento</h2>
+                <form id="agendamentoForm">
+                    <div class="form-group">
+                        <label><i class="fas fa-user"></i> Nome Completo</label>
+                        <input type="text" id="nome" required placeholder="Digite seu nome">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fab fa-whatsapp"></i> WhatsApp (com DDD)</label>
+                        <input type="tel" id="whatsapp" required placeholder="(11) 99999-9999">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-cut"></i> Serviço</label>
+                        <select id="servico" required>
+                            <option value="">Selecione um serviço</option>
+                            <option value="Corte Social - R$50">Corte Social - R$50 (Entrada R$25)</option>
+                            <option value="Corte Degradê - R$60">Corte Degradê - R$60 (Entrada R$30)</option>
+                            <option value="Barba - R$30">Barba - R$30 (Entrada R$15)</option>
+                            <option value="Corte + Barba - R$80">Corte + Barba - R$80 (Entrada R$40)</option>
+                            <option value="Navalhado - R$70">Navalhado - R$70 (Entrada R$35)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-calendar-day"></i> Data</label>
+                        <input type="date" id="data" required min="">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-clock"></i> Horário Disponível</label>
+                        <div id="horariosDisponiveis" class="horarios-grid">
+                            <div class="loading"><div class="spinner"></div> Carregando horários...</div>
+                        </div>
+                    </div>
+                    <button type="submit" id="btnAgendar">
+                        <i class="fas fa-credit-card"></i> Agendar e Pagar 50%
+                    </button>
+                </form>
+
+                <!-- Área Pix -->
+                <div class="pix-area" id="pixArea" style="display:none;">
+                    <h3><i class="fas fa-qrcode"></i> Pagamento via Pix</h3>
+                    <div class="qr-code" id="qrcode"></div>
+                    <div class="timer-pix" id="timerPix">Tempo restante: 05:00</div>
+                    <div class="chave-pix">
+                        <strong>Chave Pix (CNPJ/Email):</strong><br>
+                        <span id="chavePixTexto">barbeariacaveiras@pix.com.br</span>
+                        <button onclick="copiarChavePix()" style="margin-top:10px; background:#28a745; width:auto; padding:8px 20px;">Copiar Chave</button>
+                    </div>
+                    <p style="margin-top:15px; font-size:12px; color:#ff6b35;">
+                        <i class="fas fa-hourglass-half"></i> Você tem 5 minutos para realizar o pagamento
+                    </p>
+                    <button id="confirmarPagamento" style="background:#28a745; margin-top:10px;">
+                        <i class="fas fa-check-circle"></i> Confirmar Pagamento
+                    </button>
+                </div>
+
+                <!-- WhatsApp do Barbeiro -->
+                <div style="margin-top: 15px; padding: 10px; background: #1a1a1a; border-radius: 10px;">
+                    <label><i class="fab fa-whatsapp"></i> WhatsApp do Barbeiro</label>
+                    <input type="tel" id="barbeiroWhatsapp" placeholder="(11) 98888-7777" value="5511999999999">
+                    <small style="color:#666;">Número para receber alertas</small>
+                </div>
+            </div>
+
+            <!-- Área de Agendamentos -->
+            <div class="card">
+                <h2><i class="fas fa-list"></i> Próximos Atendimentos</h2>
+                <div id="agendamentosList" class="agendamentos-list">
+                    <div class="loading"><div class="spinner"></div> Carregando agendamentos...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Área Administrativa -->
+        <div class="admin-area">
+            <button class="admin-btn" onclick="toggleAdminPanel()">
+                <i class="fas fa-user-shield"></i> Área Administrativa
+            </button>
+            <div id="adminPanel" class="admin-panel">
+                <input type="password" id="adminSenha" placeholder="Digite a senha" style="width: 200px; display: inline-block; margin-right: 10px;">
+                <button onclick="loginAdmin()" style="width: auto; display: inline-block;">Entrar</button>
+                <div id="adminControls" style="display: none; margin-top: 15px;">
+                    <button onclick="limparAgendamentos()" style="background: #dc3545;">
+                        <i class="fas fa-trash"></i> Limpar Todos os Agendamentos
+                    </button>
+                    <button onclick="limparAgendamentosAntigos()" style="background: #ff6b35; margin-top: 10px;">
+                        <i class="fas fa-clock"></i> Limpar Agendamentos Antigos (mais de 7 dias)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Constantes
+        const SENHA_ADMIN = "admin123";
+        let agendamentos = JSON.parse(localStorage.getItem('agendamentos') || '[]');
+        let timerInterval = null;
+        let qrcodeObj = null;
+        let pagamentoTimeout = null;
+        let tempAgendamentoData = null;
+
+        // Sons
+        const notificationSound = new Howl({ src: ['https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3'], volume: 0.7 });
+        const whatsappSound = new Howl({ src: ['https://www.soundjay.com/misc/sounds/message-alert-02.mp3'], volume: 0.8 });
+        const alertSound = new Howl({ src: ['https://www.soundjay.com/misc/sounds/alert-02.mp3'], volume: 0.9 });
+        const successSound = new Howl({ src: ['https://www.soundjay.com/misc/sounds/notification-01.mp3'], volume: 0.8 });
+
+        // Mostrar alerta
+        function showSiteAlert(title, message, type = 'info', duration = 5000) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            
+            let icon = '';
+            if (type === 'success') icon = '✅';
+            else if (type === 'warning') icon = '⚠️';
+            else if (type === 'danger') icon = '❌';
+            else icon = 'ℹ️';
+            
+            alertDiv.innerHTML = `
+                <div class="alert-icon">${icon}</div>
+                <div class="alert-content">
+                    <div class="alert-title"><strong>${title}</strong></div>
+                    <div>${message}</div>
+                </div>
+            `;
+            
+            document.getElementById('alertBanner').appendChild(alertDiv);
+            
+            if (type === 'warning') alertSound.play();
+            else if (type === 'success') successSound.play();
+            else notificationSound.play();
+            
+            setTimeout(() => alertDiv.remove(), duration);
+        }
+
+        // Enviar WhatsApp para ambos
+        function enviarWhatsAppParaAmbos(numeroCliente, numeroBarbeiro, mensagemCliente, mensagemBarbeiro) {
+            let numeroLimpoCliente = numeroCliente.replace(/\D/g, '');
+            if (numeroLimpoCliente.length === 10 || numeroLimpoCliente.length === 11) {
+                numeroLimpoCliente = '55' + numeroLimpoCliente;
+            }
+            
+            setTimeout(() => {
+                window.open(`https://wa.me/${numeroLimpoCliente}?text=${encodeURIComponent(mensagemCliente)}`, '_blank');
+            }, 500);
+            
+            if (numeroBarbeiro) {
+                let numeroLimpoBarbeiro = numeroBarbeiro.replace(/\D/g, '');
+                if (numeroLimpoBarbeiro.length === 10 || numeroLimpoBarbeiro.length === 11) {
+                    numeroLimpoBarbeiro = '55' + numeroLimpoBarbeiro;
+                }
+                setTimeout(() => {
+                    window.open(`https://wa.me/${numeroLimpoBarbeiro}?text=${encodeURIComponent(mensagemBarbeiro)}`, '_blank');
+                }, 1000);
+            }
+        }
+
+        // Gerar QR Code Pix
+        function gerarQRCodePix(valor, nome) {
+            const chavePix = document.getElementById('chavePixTexto').innerText;
+            const identificador = `BARB${Date.now()}`;
+            const pixString = `00020126360014BR.GOV.BCB.PIX0111${chavePix}5204000053039865404${valor.toFixed(2)}5802BR5915${nome.substring(0, 25)}6009SAO PAULO62070503${identificador}6304`;
+            
+            if (qrcodeObj) {
+                document.getElementById('qrcode').innerHTML = '';
+            }
+            qrcodeObj = new QRCode(document.getElementById('qrcode'), {
+                text: pixString,
+                width: 200,
+                height: 200,
+                colorDark: "#000000",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+        }
+
+        // Iniciar timer do Pix
+        function iniciarTimerPix() {
+            let tempoRestante = 300; // 5 minutos em segundos
+            const timerElement = document.getElementById('timerPix');
+            
+            if (timerInterval) clearInterval(timerInterval);
+            
+            timerInterval = setInterval(() => {
+                const minutos = Math.floor(tempoRestante / 60);
+                const segundos = tempoRestante % 60;
+                timerElement.textContent = `Tempo restante: ${minutos.toString().padStart(2, '0')}:${segundos.toString().padStart(2, '0')}`;
+                
+                if (tempoRestante <= 0) {
+                    clearInterval(timerInterval);
+                    timerElement.textContent = 'Tempo esgotado!';
+                    timerElement.style.color = '#ff3333';
+                    document.getElementById('pixArea').style.display = 'none';
+                    showSiteAlert('⏰ Tempo Esgotado!', 'O QR Code expirou. Por favor, faça um novo agendamento.', 'danger');
+                    tempAgendamentoData = null;
+                }
+                tempoRestante--;
+            }, 1000);
+        }
+
+        // Funções de agendamento (manter do código anterior)
+        function gerarHorarios() {
+            const horarios = [];
+            for (let i = 9; i <= 20; i++) {
+                horarios.push(`${i.toString().padStart(2,'0')}:00`);
+                if (i < 20) horarios.push(`${i.toString().padStart(2,'0')}:30`);
+            }
+            return horarios;
+        }
+
+        function getHorariosOcupados(data) {
+            const ocupados = [];
+            agendamentos.forEach(ag => {
+                if (ag.data === data && ag.status === 'confirmado') {
+                    ocupados.push(ag.horario);
+                }
+            });
+            return ocupados;
+        }
+
+        function renderizarHorarios(dataSelecionada) {
+            const container = document.getElementById('horariosDisponiveis');
+            if (!dataSelecionada) {
+                container.innerHTML = '<div style="text-align:center; color:#ff6b35;">Selecione uma data primeiro</div>';
+                return;
+            }
+            
+            const ocupados = getHorariosOcupados(dataSelecionada);
+            const todosHorarios = gerarHorarios();
+            
+            container.innerHTML = '';
+            todosHorarios.forEach(horario => {
+                const btn = document.createElement('div');
+                btn.className = 'horario-btn';
+                if (ocupados.includes(horario)) {
+                    btn.classList.add('ocupado');
+                    btn.innerHTML = `<i class="fas fa-clock"></i> ${horario}<br><small>💀 Ocupado</small>`;
+                } else {
+                    btn.innerHTML = `<i class="fas fa-clock"></i> ${horario}`;
+                    btn.onclick = () => {
+                        document.querySelectorAll('.horario-btn').forEach(b => b.classList.remove('selecionado'));
+                        btn.classList.add('selecionado');
+                        window.horarioSelecionado = horario;
+                    };
+                }
+                container.appendChild(btn);
+            });
+        }
+
+        function getStatusAgendamento(agendamento) {
+            const agora = new Date();
+            const dataHoraAg = new Date(`${agendamento.data}T${agendamento.horario}:00`);
+            const diffMinutos = (dataHoraAg - agora) / 60000;
+            
+            if (agendamento.status !== 'confirmado') return 'cancelado';
+            if (diffMinutos < -10) return 'atrasado';
+            if (diffMinutos <= 20 && diffMinutos >= -10) return 'alerta';
+            return 'confirmado';
+        }
+
+        function renderizarAgendamentos() {
+            const container = document.getElementById('agendamentosList');
+            const agora = new Date();
+            
+            const futuros = agendamentos.filter(ag => ag.status === 'confirmado')
+                                         .sort((a,b) => (a.data + a.horario).localeCompare(b.data + b.horario));
+            
+            if (futuros.length === 0) {
+                container.innerHTML = '<div style="text-align:center; padding:40px; color:#ff6b35;"><i class="fas fa-skull"></i> Nenhum agendamento futuro <i class="fas fa-cut"></i></div>';
+                return;
+            }
+            
+            container.innerHTML = '';
+            futuros.forEach(ag => {
+                const statusType = getStatusAgendamento(ag);
+                const dataHoraAg = new Date(`${ag.data}T${ag.horario}:00`);
+                const diffMinutos = Math.round((dataHoraAg - agora) / 60000);
+                
+                let statusText = '', statusClass = '';
+                if (statusType === 'confirmado') { statusText = '✅ Confirmado'; statusClass = 'status-confirmado'; }
+                else if (statusType === 'alerta') { statusText = '⚠️ Em breve (<20min)'; statusClass = 'status-alerta'; }
+                else if (statusType === 'atrasado') { statusText = '❌ Horário Expirado'; statusClass = 'status-atrasado'; }
+                
+                let tempoMsg = diffMinutos > 0 ? `Faltam ${diffMinutos} minutos` : 
+                              (diffMinutos < 0 && diffMinutos > -10 ? `Atrasado ${Math.abs(diffMinutos)} min` : 
+                              (diffMinutos <= -10 ? `Horário expirado - Perdeu 50%` : `No horário`));
+                
+                const div = document.createElement('div');
+                div.className = `agendamento-item ${statusClass}`;
+                div.innerHTML = `
+                    <h4><i class="fas fa-user"></i> ${ag.nome}</h4>
+                    <p><i class="fas fa-calendar"></i> ${ag.data} às ${ag.horario}</p>
+                    <p><i class="fas fa-cut"></i> ${ag.servico}</p>
+                    <div class="timer"><i class="fas fa-hourglass-half"></i> ${tempoMsg}</div>
+                    <span class="status-badge">${statusText}</span>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function salvarAgendamento(agendamento) {
+            agendamentos.push(agendamento);
+            localStorage.setItem('agendamentos', JSON.stringify(agendamentos));
+            renderizarAgendamentos();
+            
+            const numeroBarbeiro = document.getElementById('barbeiroWhatsapp').value;
+            const msgCliente = `💀✂️ *BARBEARIA DAS CAVEIRAS* ✂️💀\n\nOlá ${agendamento.nome}, seu agendamento foi CONFIRMADO!\n\n📅 Data: ${agendamento.data}\n⏰ Horário: ${agendamento.horario}\n✂️ Serviço: ${agendamento.servico}\n💰 Valor pago (50%): R$ ${agendamento.valorPago}\n\n⚠️ Chegue 10 minutos antes!\nVocê receberá alertas.`;
+            
+            const msgBarbeiro = `💀 *NOVO AGENDAMENTO* 💀\n\n👤 Cliente: ${agendamento.nome}\n📅 Data: ${agendamento.data}\n⏰ Horário: ${agendamento.horario}\n✂️ Serviço: ${agendamento.servico}\n📱 WhatsApp: ${agendamento.whatsapp}\n💰 Valor recebido: R$ ${agendamento.valorPago}`;
+            
+            enviarWhatsAppParaAmbos(agendamento.whatsapp, numeroBarbeiro, msgCliente, msgBarbeiro);
+            showSiteAlert('✅ CORTE CONFIRMADO!', `Horário marcado para ${agendamento.data} às ${agendamento.horario}.`, 'success');
+        }
+
+        // Admin functions
+        function toggleAdminPanel() {
+            const panel = document.getElementById('adminPanel');
+            panel.classList.toggle('show');
+        }
+
+        function loginAdmin() {
+            const senha = document.getElementById('adminSenha').value;
+            if (senha === SENHA_ADMIN) {
+                document.getElementById('adminControls').style.display = 'block';
+                showSiteAlert('🔓 Acesso Autorizado', 'Bem-vindo à área administrativa!', 'success');
+            } else {
+                showSiteAlert('❌ Acesso Negado', 'Senha incorreta!', 'danger');
+            }
+        }
+
+        function limparAgendamentos() {
+            Swal.fire({
+                title: '⚠️ Atenção!',
+                text: 'Tem certeza que deseja limpar TODOS os agendamentos? Esta ação não pode ser desfeita!',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                confirmButtonText: 'Sim, limpar tudo!',
+                cancelButtonText: 'Cancelar'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    agendamentos = [];
+                    localStorage.setItem('agendamentos', JSON.stringify(agendamentos));
+                    renderizarAgendamentos();
+                    showSiteAlert('🗑️ Agendamentos Limpos', 'Todos os agendamentos foram removidos com sucesso!', 'success');
+                }
+            });
+        }
+
+        function limparAgendamentosAntigos() {
+            const dataLimite = new Date();
+            dataLimite.setDate(dataLimite.getDate() - 7);
+            
+            const novosAgendamentos = agendamentos.filter(ag => {
+                const dataAg = new Date(ag.data);
+                return dataAg >= dataLimite;
+            });
+            
+            const removidos = agendamentos.length - novosAgendamentos.length;
+            agendamentos = novosAgendamentos;
+            localStorage.setItem('agendamentos', JSON.stringify(agendamentos));
+            renderizarAgendamentos();
+            showSiteAlert('🧹 Limpeza Realizada', `${removidos} agendamentos antigos foram removidos!`, 'success');
+        }
+
+        function copiarChavePix() {
+            const chave = document.getElementById('chavePixTexto').innerText;
+            navigator.clipboard.writeText(chave);
+            showSiteAlert('📋 Chave copiada!', 'Chave Pix copiada para área de transferência', 'success');
+        }
+
+        // Configuração inicial
+        const hoje = new Date().toISOString().split('T')[0];
+        document.getElementById('data').min = hoje;
+        
+        document.getElementById('data').addEventListener('change', (e) => {
+            renderizarHorarios(e.target.value);
+        });
+        
+        window.horarioSelecionado = '';
+        
+        document.getElementById('agendamentoForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const nome = document.getElementById('nome').value;
+            const whatsapp = document.getElementById('whatsapp').value;
+            const servico = document.getElementById('servico').value;
+            const data = document.getElementById('data').value;
+            
+            if (!window.horarioSelecionado) {
+                Swal.fire('Erro', 'Selecione um horário disponível', 'error');
+                return;
+            }
+            
+            const ocupados = getHorariosOcupados(data);
+            if (ocupados.includes(window.horarioSelecionado)) {
+                Swal.fire('Horário Indisponível', 'Este horário acabou de ser ocupado.', 'error');
+                renderizarHorarios(data);
+                return;
+            }
+            
+            const servicoInfo = servico.split(' - R$');
+            const servicoNome = servicoInfo[0];
+            const valorTotal = parseFloat(servicoInfo[1]);
+            const valorEntrada = valorTotal / 2;
+            
+            tempAgendamentoData = {
+                id: Date.now().toString(),
+                nome, whatsapp, servico: servicoNome, data, 
+                horario: window.horarioSelecionado, valorTotal, 
+                valorPago: valorEntrada.toFixed(2), status: 'pendente',
+                criadoEm: new Date().toISOString()
+            };
+            
+            // Mostrar QR Code
+            document.getElementById('pixArea').style.display = 'block';
+            gerarQRCodePix(valorEntrada, nome);
+            iniciarTimerPix();
+            
+            // Configurar timeout de 5 minutos
+            if (pagamentoTimeout) clearTimeout(pagamentoTimeout);
+            pagamentoTimeout = setTimeout(() => {
+                if (tempAgendamentoData) {
+                    document.getElementById('pixArea').style.display = 'none';
+                    showSiteAlert('⏰ Pagamento Expirado', 'O tempo para pagamento acabou. Faça um novo agendamento.', 'danger');
+                    tempAgendamentoData = null;
+                }
+            }, 300000);
+        });
+        
+        document.getElementById('confirmarPagamento').addEventListener('click', () => {
+            if (!tempAgendamentoData) {
+                Swal.fire('Erro', 'Nenhum agendamento pendente ou tempo expirado', 'error');
+                return;
+            }
+            
+            clearInterval(timerInterval);
+            clearTimeout(pagamentoTimeout);
+            tempAgendamentoData.status = 'confirmado';
+            salvarAgendamento(tempAgendamentoData);
+            
+            document.getElementById('pixArea').style.display = 'none';
+            document.getElementById('agendamentoForm').reset();
+            window.horarioSelecionado = '';
+            tempAgendamentoData = null;
+            
+            Swal.fire({
+                title: '✅ AGENDAMENTO CONFIRMADO!',
+                text: 'Seu horário foi reservado com sucesso! Você e o barbeiro receberão os alertas.',
+                icon: 'success',
+                confirmButtonColor: '#ff6b35'
+            });
+        });
+        
+        // Verificações periódicas
+        setInterval(() => {
+            renderizarAgendamentos();
+        }, 30000);
+        
+        renderizarAgendamentos();
+    </script>
+</body>
+</html>
