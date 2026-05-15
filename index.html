@@ -452,6 +452,25 @@
             display: block;
         }
 
+        /* Informação do Barbeiro Fixo */
+        .barbeiro-info {
+            margin-top: 15px;
+            padding: 12px;
+            background: linear-gradient(135deg, #1a1a2a, #0a0a1a);
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid #ff6b35;
+        }
+
+        .barbeiro-info p {
+            color: #ff6b35;
+            font-size: 14px;
+        }
+
+        .barbeiro-info i {
+            margin-right: 8px;
+        }
+
         /* Loading */
         .loading {
             text-align: center;
@@ -500,7 +519,7 @@
                     </div>
                     <div class="form-group">
                         <label><i class="fab fa-whatsapp"></i> WhatsApp (com DDD)</label>
-                        <input type="tel" id="whatsapp" required placeholder="(11) 99999-9999">
+                        <input type="tel" id="whatsapp" required placeholder="(21) 99999-9999">
                     </div>
                     <div class="form-group">
                         <label><i class="fas fa-cut"></i> Serviço</label>
@@ -546,11 +565,10 @@
                     </button>
                 </div>
 
-                <!-- WhatsApp do Barbeiro -->
-                <div style="margin-top: 15px; padding: 10px; background: #1a1a1a; border-radius: 10px;">
-                    <label><i class="fab fa-whatsapp"></i> WhatsApp do Barbeiro</label>
-                    <input type="tel" id="barbeiroWhatsapp" placeholder="(11) 98888-7777" value="5511999999999">
-                    <small style="color:#666;">Número para receber alertas</small>
+                <!-- Informação do Barbeiro FIXO -->
+                <div class="barbeiro-info">
+                    <p><i class="fab fa-whatsapp"></i> <strong>WhatsApp do Barbeiro:</strong> (21) 98343-1376</p>
+                    <p><i class="fas fa-clock"></i> Atendimento: 09h às 20h | Segunda a Sábado</p>
                 </div>
             </div>
 
@@ -584,8 +602,21 @@
     </div>
 
     <script>
-        // Constantes
-        const SENHA_ADMIN = "admin123";
+        // ============================================
+        // CONFIGURAÇÕES FIXAS - VOCÊ PODE ALTERAR AQUI!
+        // ============================================
+        
+        // NÚMERO FIXO DO BARBEIRO (coloque o número com DDD, sem espaços)
+        const NUMERO_BARBEIRO_FIXO = "5521983431376";  // ← ALTERE AQUI PARA O NÚMERO DO SEU BARBEIRO!
+        
+        // CHAVE PIX FIXA (coloque sua chave Pix real)
+        const CHAVE_PIX_FIXA = "barbeariacaveiras@pix.com.br";  // ← ALTERE AQUI PARA SUA CHAVE PIX!
+        
+        // SENHA DO ADMIN (você pode alterar)
+        const SENHA_ADMIN = "admin123";  // ← ALTERE AQUI A SENHA SE DESEJAR!
+        
+        // ============================================
+        
         let agendamentos = JSON.parse(localStorage.getItem('agendamentos') || '[]');
         let timerInterval = null;
         let qrcodeObj = null;
@@ -626,8 +657,9 @@
             setTimeout(() => alertDiv.remove(), duration);
         }
 
-        // Enviar WhatsApp para ambos
-        function enviarWhatsAppParaAmbos(numeroCliente, numeroBarbeiro, mensagemCliente, mensagemBarbeiro) {
+        // Enviar WhatsApp para cliente e barbeiro (número fixo)
+        function enviarWhatsAppParaAmbos(numeroCliente, mensagemCliente, mensagemBarbeiro) {
+            // Enviar para o cliente
             let numeroLimpoCliente = numeroCliente.replace(/\D/g, '');
             if (numeroLimpoCliente.length === 10 || numeroLimpoCliente.length === 11) {
                 numeroLimpoCliente = '55' + numeroLimpoCliente;
@@ -637,20 +669,15 @@
                 window.open(`https://wa.me/${numeroLimpoCliente}?text=${encodeURIComponent(mensagemCliente)}`, '_blank');
             }, 500);
             
-            if (numeroBarbeiro) {
-                let numeroLimpoBarbeiro = numeroBarbeiro.replace(/\D/g, '');
-                if (numeroLimpoBarbeiro.length === 10 || numeroLimpoBarbeiro.length === 11) {
-                    numeroLimpoBarbeiro = '55' + numeroLimpoBarbeiro;
-                }
-                setTimeout(() => {
-                    window.open(`https://wa.me/${numeroLimpoBarbeiro}?text=${encodeURIComponent(mensagemBarbeiro)}`, '_blank');
-                }, 1000);
-            }
+            // Enviar para o barbeiro (número FIXO)
+            setTimeout(() => {
+                window.open(`https://wa.me/${NUMERO_BARBEIRO_FIXO}?text=${encodeURIComponent(mensagemBarbeiro)}`, '_blank');
+            }, 1000);
         }
 
-        // Gerar QR Code Pix
+        // Gerar QR Code Pix com chave fixa
         function gerarQRCodePix(valor, nome) {
-            const chavePix = document.getElementById('chavePixTexto').innerText;
+            const chavePix = CHAVE_PIX_FIXA;
             const identificador = `BARB${Date.now()}`;
             const pixString = `00020126360014BR.GOV.BCB.PIX0111${chavePix}5204000053039865404${valor.toFixed(2)}5802BR5915${nome.substring(0, 25)}6009SAO PAULO62070503${identificador}6304`;
             
@@ -669,7 +696,7 @@
 
         // Iniciar timer do Pix
         function iniciarTimerPix() {
-            let tempoRestante = 300; // 5 minutos em segundos
+            let tempoRestante = 300;
             const timerElement = document.getElementById('timerPix');
             
             if (timerInterval) clearInterval(timerInterval);
@@ -691,7 +718,7 @@
             }, 1000);
         }
 
-        // Funções de agendamento (manter do código anterior)
+        // Gerar horários
         function gerarHorarios() {
             const horarios = [];
             for (let i = 9; i <= 20; i++) {
@@ -796,13 +823,54 @@
             localStorage.setItem('agendamentos', JSON.stringify(agendamentos));
             renderizarAgendamentos();
             
-            const numeroBarbeiro = document.getElementById('barbeiroWhatsapp').value;
             const msgCliente = `💀✂️ *BARBEARIA DAS CAVEIRAS* ✂️💀\n\nOlá ${agendamento.nome}, seu agendamento foi CONFIRMADO!\n\n📅 Data: ${agendamento.data}\n⏰ Horário: ${agendamento.horario}\n✂️ Serviço: ${agendamento.servico}\n💰 Valor pago (50%): R$ ${agendamento.valorPago}\n\n⚠️ Chegue 10 minutos antes!\nVocê receberá alertas.`;
             
-            const msgBarbeiro = `💀 *NOVO AGENDAMENTO* 💀\n\n👤 Cliente: ${agendamento.nome}\n📅 Data: ${agendamento.data}\n⏰ Horário: ${agendamento.horario}\n✂️ Serviço: ${agendamento.servico}\n📱 WhatsApp: ${agendamento.whatsapp}\n💰 Valor recebido: R$ ${agendamento.valorPago}`;
+            const msgBarbeiro = `💀 *NOVO AGENDAMENTO* 💀\n\n👤 Cliente: ${agendamento.nome}\n📅 Data: ${agendamento.data}\n⏰ Horário: ${agendamento.horario}\n✂️ Serviço: ${agendamento.servico}\n📱 WhatsApp: ${agendamento.whatsapp}\n💰 Valor recebido: R$ ${agendamento.valorPago}\n\n📍 Cliente confirmado!`;
             
-            enviarWhatsAppParaAmbos(agendamento.whatsapp, numeroBarbeiro, msgCliente, msgBarbeiro);
+            enviarWhatsAppParaAmbos(agendamento.whatsapp, msgCliente, msgBarbeiro);
             showSiteAlert('✅ CORTE CONFIRMADO!', `Horário marcado para ${agendamento.data} às ${agendamento.horario}.`, 'success');
+        }
+
+        // Funções de alerta automático
+        function enviarAlertaAmbos(agendamento, tipo) {
+            whatsappSound.play();
+            
+            if (tipo === '20min') {
+                showSiteAlert('⏰ Alerta 20 minutos', `${agendamento.nome} - horário em 20 minutos (${agendamento.horario})`, 'warning', 10000);
+                
+                const msgCliente = `⏰ *LEMBRETE IMPORTANTE*\n\n${agendamento.nome}, seu horário na Barbearia das Caveiras é em 20 minutos (${agendamento.horario}).\n\nJá estamos te aguardando! 💀✂️`;
+                const msgBarbeiro = `⏰ *ALERTA 20 MINUTOS*\n\nCliente: ${agendamento.nome}\nHorário: ${agendamento.horario}\nData: ${agendamento.data}\n\nPrepare-se para o atendimento!`;
+                
+                enviarWhatsAppParaAmbos(agendamento.whatsapp, msgCliente, msgBarbeiro);
+                renderizarAgendamentos();
+            } else if (tipo === 'hora') {
+                showSiteAlert('✂️ HORA DO CORTE!', `${agendamento.nome} - horário atual (${agendamento.horario})`, 'warning', 15000);
+                alertSound.play();
+                
+                const msgCliente = `✂️ *HORA DO SEU CORTE!*\n\n${agendamento.nome}, está na hora do seu atendimento na Barbearia das Caveiras!\n\nEstamos prontos para você. Apareça agora! 💀✂️`;
+                const msgBarbeiro = `✂️ *HORA DO ATENDIMENTO*\n\nCliente: ${agendamento.nome}\nHorário: ${agendamento.horario}\n\nCliente deve chegar agora!`;
+                
+                enviarWhatsAppParaAmbos(agendamento.whatsapp, msgCliente, msgBarbeiro);
+                renderizarAgendamentos();
+            }
+        }
+
+        function verificarComparecimento(agendamento) {
+            const index = agendamentos.findIndex(a => a.id === agendamento.id);
+            if (index !== -1 && agendamentos[index].status === 'confirmado') {
+                agendamentos[index].status = 'cancelado';
+                agendamentos[index].motivo = 'Não compareceu dentro do prazo de 10 minutos';
+                localStorage.setItem('agendamentos', JSON.stringify(agendamentos));
+                renderizarAgendamentos();
+                
+                showSiteAlert('❌ AGENDAMENTO CANCELADO', `${agendamento.nome} não compareceu e perdeu 50% do valor (R$ ${agendamento.valorPago})`, 'danger', 15000);
+                
+                const msgCliente = `⚠️ *ATENÇÃO*\n\n${agendamento.nome}, você não compareceu em até 10 minutos após o horário agendado (${agendamento.horario}).\n\nConforme política da barbearia, você PERDEU o valor de 50% pago (R$ ${agendamento.valorPago}).\n\nEntre em contato para remarcar.`;
+                const msgBarbeiro = `❌ *CLIENTE NÃO COMPARECEU*\n\nCliente: ${agendamento.nome}\nHorário: ${agendamento.horario}\nValor perdido: R$ ${agendamento.valorPago}\n\nCliente não chegou em até 10 minutos após o horário.`;
+                
+                enviarWhatsAppParaAmbos(agendamento.whatsapp, msgCliente, msgBarbeiro);
+                alertSound.play();
+            }
         }
 
         // Admin functions
@@ -857,10 +925,13 @@
         }
 
         function copiarChavePix() {
-            const chave = document.getElementById('chavePixTexto').innerText;
+            const chave = CHAVE_PIX_FIXA;
             navigator.clipboard.writeText(chave);
             showSiteAlert('📋 Chave copiada!', 'Chave Pix copiada para área de transferência', 'success');
         }
+
+        // Atualizar chave pix no display
+        document.getElementById('chavePixTexto').innerText = CHAVE_PIX_FIXA;
 
         // Configuração inicial
         const hoje = new Date().toISOString().split('T')[0];
@@ -905,12 +976,10 @@
                 criadoEm: new Date().toISOString()
             };
             
-            // Mostrar QR Code
             document.getElementById('pixArea').style.display = 'block';
             gerarQRCodePix(valorEntrada, nome);
             iniciarTimerPix();
             
-            // Configurar timeout de 5 minutos
             if (pagamentoTimeout) clearTimeout(pagamentoTimeout);
             pagamentoTimeout = setTimeout(() => {
                 if (tempAgendamentoData) {
@@ -945,9 +1014,35 @@
             });
         });
         
-        // Verificações periódicas
+        // Verificações periódicas para alertas
         setInterval(() => {
             renderizarAgendamentos();
+            
+            const agora = new Date();
+            agendamentos.forEach(ag => {
+                if (ag.status === 'confirmado') {
+                    const dataHoraAg = new Date(`${ag.data}T${ag.horario}:00`);
+                    const diffMin = (dataHoraAg - agora) / 60000;
+                    
+                    if (Math.abs(diffMin - 20) < 0.5 && !ag.alerta20Enviado) {
+                        ag.alerta20Enviado = true;
+                        enviarAlertaAmbos(ag, '20min');
+                        localStorage.setItem('agendamentos', JSON.stringify(agendamentos));
+                    }
+                    
+                    if (Math.abs(diffMin) < 0.5 && !ag.alertaHoraEnviado) {
+                        ag.alertaHoraEnviado = true;
+                        enviarAlertaAmbos(ag, 'hora');
+                        localStorage.setItem('agendamentos', JSON.stringify(agendamentos));
+                    }
+                    
+                    if (diffMin <= -10 && diffMin > -11 && !ag.verificadoAtraso) {
+                        ag.verificadoAtraso = true;
+                        verificarComparecimento(ag);
+                        localStorage.setItem('agendamentos', JSON.stringify(agendamentos));
+                    }
+                }
+            });
         }, 30000);
         
         renderizarAgendamentos();
